@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>個人網路資訊收藏家 - AI Prompt & 資訊分類</title>
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #333;
+            --text-muted: #666;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        /* 側邊欄設計 */
+        .sidebar {
+            width: 260px;
+            background-color: var(--secondary-color);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            flex-shrink: 0;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .category-list {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .category-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+        }
+
+        .category-item:hover {
+            background-color: rgba(255,255,255,0.1);
+        }
+
+        .category-item.active {
+            background-color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .category-count {
+            background: rgba(0,0,0,0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+        }
+
+        .add-category-btn {
+            margin: 20px;
+            padding: 10px;
+            background-color: transparent;
+            border: 1px dashed rgba(255,255,255,0.5);
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+
+        .add-category-btn:hover {
+            background-color: rgba(255,255,255,0.05);
+            border-color: white;
+        }
+
+        /* 主內容區域 */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .search-container {
+            flex-grow: 1;
+            max-width: 500px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 15px;
+            padding-left: 40px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: opacity 0.3s;
+        }
+
+        .btn-add { background-color: var(--primary-color); color: white; }
+        .btn-export { background-color: var(--success-color); color: white; }
+
+        /* 卡片區域 */
+        .content-area {
+            padding: 30px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            align-content: start;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid var(--primary-color);
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .card-tag {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background-color: #ebf5fb;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .card-date {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin: 10px 0;
+            color: var(--secondary-color);
+        }
+
+        .card-body {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #555;
+            flex-grow: 1;
+            white-space: pre-wrap;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+
+        .card-link {
+            font-size: 0.85rem;
+            color: var(--primary-color);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .delete-item {
+            color: var(--accent-color);
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        /* 彈窗設計 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* 滾動條美化 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 60px; }
+            .sidebar-header h2, .category-item span, .add-category-btn span { display: none; }
+            .category-item { justify-content: center; }
+            .category-count { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 側邊欄 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>資訊收藏家</h2>
+        </div>
+        <div class="category-list" id="categoryList">
+            <!-- 分類項目動態生成 -->
+        </div>
+        <button class="add-category-btn" onclick="showAddCategoryModal()">
+            <span>+ 新增分類</span>
+        </button>
+        <button class="add-category-btn" onclick="showSyncModal()" style="margin-top: 0; background-color: rgba(39, 174, 96, 0.2); border-color: rgba(39, 174, 96, 0.5);">
+            <span>☁️ 雲端同步設定</span>
+        </button>
+    </div>
+
+    <!-- 主內容區 -->
+    <div class="main-content">
+        <div class="header">
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="searchInput" placeholder="搜尋所有收藏內容..." oninput="handleSearch()">
+            </div>
+            <div class="action-btns">
+                <button class="btn btn-export" onclick="exportData()">備份數據</button>
+                <button class="btn btn-add" onclick="showAddItemModal()">+ 新增收藏</button>
+            </div>
+        </div>
+        <div class="content-area" id="contentArea">
+            <!-- 內容卡片動態生成 -->
+        </div>
+    </div>
+
+    <!-- 新增收藏彈窗 -->
+    <div id="addItemModal" class="modal">
+        <div class="modal-content">
+            <h3>新增資訊收藏</h3>
+            <div class="form-group">
+                <label>標題</label>
+                <input type="text" id="itemTitle" placeholder="輸入名稱或標題">
+            </div>
+            <div class="form-group">
+                <label>分類</label>
+                <select id="itemCategory">
+                    <!-- 分類選項動態生成 -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label>內容 / Prompt</label>
+                <textarea id="itemContent" rows="5" placeholder="輸入詳細內容、Prompt 或備註"></textarea>
+            </div>
+            <div class="form-group">
+                <label>網址 (選填)</label>
+                <input type="url" id="itemUrl" placeholder="https://example.com">
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background: #eee;" onclick="closeModals()">取消</button>
+                <button class="btn btn-add" onclick="saveItem()">儲存收藏</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增分類彈窗 -->
+    <div id="addCategoryModal" class="modal">
+        <div class="modal-content">
+            <h3>新增自定義分類</h3>
+            <div class="form-group">
+                <label>分類名稱</label>
+                <input type="text" id="newCategoryName" placeholder="例如：開發工具">
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background: #eee;" onclick="closeModals()">取消</button>
+                <button class="btn btn-add" onclick="addCategory()">建立分類</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 雲端同步設定彈窗 -->
+    <div id="syncModal" class="modal">
+        <div class="modal-content">
+            <h3>☁️ 雲端同步設定 (Google Apps Script)</h3>
+            <div class="form-group">
+                <label>Google Apps Script 網址</label>
+                <input type="password" id="gasUrl" placeholder="貼上您的 GAS 網址">
+                <small style="color: #666; display: block; margin-top: 5px;">請部署 GAS 並貼上網址以啟用同步功能。</small>
+                <div id="syncStatus" style="font-size: 0.8rem; color: #e74c3c; margin-top: 5px;"></div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <button class="btn" style="background: #f39c12; color: white; flex: 1;" onclick="fetchFromGoogle()" id="fetchBtn">⬇️ 從雲端下載</button>
+                <button class="btn" style="background: #3498db; color: white; flex: 1;" onclick="syncToGoogle()" id="syncBtn">⬆️ 上傳到雲端</button>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" style="background: #eee;" onclick="closeModals()">關閉</button>
+                <button class="btn btn-add" onclick="saveGasUrl()">儲存網址</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 核心需求：預設分類設定
+        const DEFAULT_CATEGORIES = ["全部內容", "AI相關prompt", "好用網頁", "股票消息", "有用消息", "人生好話系列"];
+        
+        let categories = JSON.parse(localStorage.getItem('news_categories')) || DEFAULT_CATEGORIES;
+        let items = JSON.parse(localStorage.getItem('news_items')) || [];
+        let currentCategory = "全部內容";
+
+        // --- 修正：確保預設分類一定會出現 ---
+        function initializeCategories() {
+            let updated = false;
+            DEFAULT_CATEGORIES.forEach(cat => {
+                if (!categories.includes(cat)) {
+                    categories.push(cat);
+                    updated = true;
+                }
+            });
+            if (updated) {
+                localStorage.setItem('news_categories', JSON.stringify(categories));
+            }
+        }
+
+        // 初始化
+        window.onload = () => {
+            initializeCategories(); // 執行強制檢查
+            renderCategories();
+            renderItems();
+            fetchFromGoogle(true);
+        };
+
+        // 渲染分類列表
+        function renderCategories() {
+            const list = document.getElementById('categoryList');
+            const select = document.getElementById('itemCategory');
+            list.innerHTML = '';
+            select.innerHTML = '';
+
+            categories.forEach(cat => {
+                const count = cat === "全部內容" ? items.length : items.filter(i => i.category === cat).length;
+                const div = document.createElement('div');
+                div.className = `category-item ${currentCategory === cat ? 'active' : ''}`;
+                div.onclick = () => filterCategory(cat);
+                div.innerHTML = `
+                    <span>${cat}</span>
+                    <span class="category-count">${count}</span>
+                `;
+                list.appendChild(div);
+
+                if (cat !== "全部內容") {
+                    const opt = document.createElement('option');
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        // 2. 核心需求：渲染資訊卡片 (包含日期標示與複製功能)
+        function renderItems(filterResults = null) {
+            const area = document.getElementById('contentArea');
+            area.innerHTML = '';
+            
+            const displayItems = filterResults || (currentCategory === "全部內容" ? items : items.filter(i => i.category === currentCategory));
+
+            if (displayItems.length === 0) {
+                area.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #999; margin-top: 50px;">目前尚無內容，點擊右上角新增。</div>';
+                return;
+            }
+
+            // 按日期排序（最新收藏在最前面）
+            const sortedItems = [...displayItems].sort((a, b) => b.timestamp - a.timestamp);
+
+            sortedItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="card-tag">${item.category}</span>
+                        <span class="card-date">📅 ${item.date}</span>
+                    </div>
+                    <div class="card-title">${item.title}</div>
+                    <div class="card-body" id="content-${item.id}">${item.content}</div>
+                    <div class="card-footer">
+                        <span class="card-link" style="cursor:pointer; color:#27ae60;" onclick="copyToClipboard('${item.id}')">📋 複製內容</span>
+                        ${item.url ? `<a href="${item.url}" target="_blank" class="card-link">🔗 開啟連結</a>` : ''}
+                        <span class="delete-item" onclick="deleteItem(${item.id})">🗑️ 刪除</span>
+                    </div>
+                `;
+                area.appendChild(card);
+            });
+        }
+
+        // 3. 核心需求：全文搜尋功能
+        function handleSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            if (!query) {
+                renderItems();
+                return;
+            }
+            
+            // 搜尋標題、內容與分類名稱
+            const filtered = items.filter(i => 
+                i.title.toLowerCase().includes(query) || 
+                i.content.toLowerCase().includes(query) ||
+                i.category.toLowerCase().includes(query)
+            );
+            renderItems(filtered);
+        }
+
+        // 複製功能 (特別適合 AI Prompt)
+        function copyToClipboard(id) {
+            const text = document.getElementById(`content-${id}`).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ 已複製！';
+                setTimeout(() => btn.innerHTML = originalText, 1500);
+            });
+        }
+
+        function filterCategory(cat) {
+            currentCategory = cat;
+            renderCategories();
+            renderItems();
+        }
+
+        function showAddItemModal() { document.getElementById('addItemModal').style.display = 'flex'; }
+        function showAddCategoryModal() { document.getElementById('addCategoryModal').style.display = 'flex'; }
+        function closeModals() {
+            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+        }
+
+        // 儲存邏輯：包含標示日期
+        function saveItem() {
+            const title = document.getElementById('itemTitle').value;
+            const category = document.getElementById('itemCategory').value;
+            const content = document.getElementById('itemContent').value;
+            const url = document.getElementById('itemUrl').value;
+
+            if (!title || !content) {
+                alert('請填寫標題與內容！');
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getDate().toString().padStart(2, '0')}`;
+            
+            const newItem = {
+                id: Date.now(),
+                title,
+                category,
+                content,
+                url,
+                timestamp: now.getTime(),
+                date: dateStr // 儲存日期
+            };
+
+            items.push(newItem);
+            localStorage.setItem('news_items', JSON.stringify(items));
+            
+            document.getElementById('itemTitle').value = '';
+            document.getElementById('itemContent').value = '';
+            document.getElementById('itemUrl').value = '';
+            closeModals();
+            renderCategories();
+            renderItems();
+        }
+
+        // 新增分類
+        function addCategory() {
+            const name = document.getElementById('newCategoryName').value.trim();
+            if (!name) return;
+            if (categories.includes(name)) {
+                alert('此分類已存在！');
+                return;
+            }
+
+            categories.push(name);
+            localStorage.setItem('news_categories', JSON.stringify(categories));
+            document.getElementById('newCategoryName').value = '';
+            closeModals();
+            renderCategories();
+        }
+
+        // 刪除項目
+        function deleteItem(id) {
+            if (!confirm('確定要刪除這筆收藏嗎？')) return;
+            items = items.filter(i => i.id !== id);
+            localStorage.setItem('news_items', JSON.stringify(items));
+            renderCategories();
+            renderItems();
+        }
+
+        // 備份導出
+        function exportData() {
+            const data = { categories, items };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my_collection_backup_${new Date().getTime()}.json`;
+            a.click();
+        }
+
+        // --- 雲端同步功能 ---
+        function showSyncModal() {
+            const savedUrl = localStorage.getItem('news_gas_url');
+            if (savedUrl) document.getElementById('gasUrl').value = savedUrl;
+            document.getElementById('syncModal').style.display = 'flex';
+        }
+
+        function saveGasUrl() {
+            const url = document.getElementById('gasUrl').value.trim();
+            if (!url) return;
+            localStorage.setItem('news_gas_url', url);
+            updateSyncStatus('網址已儲存！');
+            setTimeout(() => {
+                closeModals();
+                fetchFromGoogle();
+            }, 1000);
+        }
+
+        function updateSyncStatus(msg, isError = false) {
+            const statusEl = document.getElementById('syncStatus');
+            if (statusEl) {
+                statusEl.textContent = msg;
+                statusEl.style.color = isError ? '#e74c3c' : '#27ae60';
+            }
+        }
+
+        async function syncToGoogle() {
+            const url = localStorage.getItem('news_gas_url');
+            if (!url) { alert('請先設定 GAS 網址'); showSyncModal(); return; }
+            
+            const btn = document.getElementById('syncBtn');
+            const oldText = btn.textContent;
+            btn.textContent = '⏳ 同步中...'; 
+            btn.disabled = true;
+            updateSyncStatus('正在同步到 Google Excel...');
+            
+            try {
+                // 使用封裝好的資料格式
+                const payload = {
+                    action: "sync_all",
+                    categories: categories,
+                    items: items
+                };
+
+                // GAS 的 POST 請求通常需要處理 Redirect
+                // 這裡使用 'no-cors' 模式雖然無法獲取 Body，但能確保請求發出
+                // 若要獲得回傳值，GAS 端需配置正確的 CORS 或是使用 JSONP
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors', // 避免瀏覽器 CORS 預檢失敗
+                    cache: 'no-cache',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                updateSyncStatus('✅ 已成功發送同步請求！');
+            } catch (e) { 
+                console.error('同步失敗:', e);
+                updateSyncStatus('❌ 同步失敗，請檢查網路或 GAS 網址', true);
+            } finally {
+                setTimeout(() => {
+                    btn.textContent = oldText; 
+                    btn.disabled = false;
+                }, 1000);
+            }
+        }
+
+        async function fetchFromGoogle(isAuto = false) {
+            const url = localStorage.getItem('news_gas_url');
+            if (!url) return;
+            
+            const btn = document.getElementById('fetchBtn');
+            if (!isAuto) { 
+                btn.textContent = '⏳ 下載中...'; 
+                btn.disabled = true; 
+                updateSyncStatus('正在讀取雲端資料...'); 
+            }
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Network response was not ok');
+                
+                const remoteData = await response.json();
+                
+                if (remoteData.status === 'success') {
+                    // 關鍵修正：抓完雲端資料後，也要補齊預設分類
+                    if (remoteData.categories && Array.isArray(remoteData.categories)) {
+                        categories = remoteData.categories;
+                    }
+                    
+                    if (remoteData.items && Array.isArray(remoteData.items)) {
+                        items = remoteData.items;
+                        localStorage.setItem('news_items', JSON.stringify(items));
+                    }
+
+                    initializeCategories(); // 強制補齊預設分類，防止被雲端空資料覆蓋
+                    
+                    renderCategories();
+                    renderItems();
+                    if (!isAuto) updateSyncStatus('✅ 雲端資料載入成功！');
+                }
+            } catch (e) { 
+                console.error('下載失敗:', e);
+                if (!isAuto) updateSyncStatus('❌ 無法從雲端獲取資料', true);
+            } finally {
+                if (!isAuto) { 
+                    btn.textContent = '⬇️ 從雲端下載'; 
+                    btn.disabled = false; 
+                }
+            }
+        }
+
+        // 點擊彈窗外部關閉
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) closeModals();
+        }
+    </script>
+</body>
+</html>
